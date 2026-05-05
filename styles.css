@@ -32,6 +32,9 @@
     --radius-sm: 8px;
     --transition: 0.2s;
 }
+.hidden {
+    display: none !important;
+}
 
 /* Reset */
 * {
@@ -75,7 +78,7 @@ h1 {
     border-radius: var(--radius);
     cursor: pointer;
     display: inline-block;
-    margin: 0 auto 25px;
+    margin: 0;
     transition: var(--transition);
     box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
 }
@@ -84,20 +87,42 @@ h1 {
     transform: translateY(-2px);
     box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
 }
-
 #notifyBtn {
     background: var(--surface);
     color: var(--text-secondary);
     border: 1px solid var(--border);
-    padding: 10px 20px;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    margin-left: 10px;
-    display: inline-block;
+    height: 48px;              /* 🔥 match others */
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 #notifyBtn:hover {
     background: var(--surface-light);
+}
+
+/* Main Actions Container */
+.main-actions {
+    display: flex;
+    justify-content: center;   /* ✅ center everything */
+    align-items: center;
+    gap: 12px;                 /* space between buttons */
+    margin-bottom: 25px;
+}
+
+/* Calendar Button */
+#calendarBtn {
+    height: 48px;              /* 🔥 match others */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+
+#calendarBtn:hover {
+    background: var(--surface-light);
+    border-color: var(--primary);
+    color: var(--primary);
 }
 
 /* Filter Box */
@@ -495,6 +520,141 @@ h1 {
     max-width: 400px;
 }
 
+/* Calendar Specific Styles */
+.calendar-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    gap: 10px;
+}
+
+#currentMonth {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+#calendar {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 10px;
+}
+
+/* FullCalendar customization */
+.fc {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+.fc .fc-toolbar {
+    display: none !important;
+}
+
+.fc .fc-view-harness {
+    min-height: 500px;
+}
+
+.fc .fc-daygrid-day {
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.fc .fc-daygrid-day:hover {
+    background-color: var(--surface-light);
+}
+
+.fc .fc-daygrid-day-number {
+    color: var(--text-primary);
+    font-weight: 600;
+    padding: 8px;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+    background: var(--primary);
+    color: white;
+}
+
+.fc .fc-event {
+    border-radius: var(--radius-sm);
+    padding: 4px 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: transform 0.2s;
+    border: none;
+}
+
+.fc .fc-event:hover {
+    transform: scale(1.05);
+}
+
+.fc .fc-event-main {
+    padding: 0;
+}
+
+.fc-daygrid-event-dot {
+    display: none;
+}
+
+.fc .fc-col-header-cell {
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-weight: 600;
+    padding: 10px 0;
+}
+
+.fc .fc-daygrid-day-frame {
+    border-color: var(--border);
+}
+
+/* Calendar event colors based on priority */
+.fc-event.priority-urgent {
+    background: var(--urgent) !important;
+    color: white !important;
+}
+
+.fc-event.priority-high {
+    background: var(--high) !important;
+    color: white !important;
+}
+
+.fc-event.priority-medium {
+    background: var(--medium) !important;
+    color: white !important;
+}
+
+.fc-event.priority-low {
+    background: var(--low) !important;
+    color: white !important;
+}
+
+.fc-event.status-Completed {
+    opacity: 0.6;
+    text-decoration: line-through;
+}
+
+@media (max-width: 768px) {
+    .modal-content {
+        margin: 10px;
+        max-height: 95vh;
+    }
+    
+    .calendar-controls {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    #calendar .fc {
+        min-height: 400px;
+    }
+}
+
 .modal-header {
     display: flex;
     justify-content: space-between;
@@ -793,4 +953,15 @@ h1 {
 
 .task-card.drag-over {
     border-top: 3px solid var(--primary);
+
 }
+
+.main-actions button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 20px;
+    border-radius: var(--radius);
+}
+

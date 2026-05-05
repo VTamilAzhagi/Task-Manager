@@ -17,6 +17,10 @@ let deletingTaskId=null;
 let currentSubtasks=[];
 let currentAttachments=[];
 
+// Calendar variables
+let calendar = null;
+let currentViewDate = new Date();
+
 
 // getting id
 let taskListContainer=document.getElementById("taskList");
@@ -26,12 +30,18 @@ let emptyState=document.getElementById("emptyState");
 let addTaskBtn=document.getElementById("addTaskBtn");
 let notifyBtn=document.getElementById("notifyBtn");
 let addSubtaskBtn=document.getElementById("addSubtaskBtn");
+let calendarBtn=document.getElementById("calendarBtn");
+let prevBtn=document.getElementById("prevBtn");
+let nextBtn=document.getElementById("nextBtn");
+let todayBtn=document.getElementById("todayBtn");
 
 //modal data
 let taskModal=document.getElementById("taskModal");
 let deleteModal=document.getElementById("deleteModal");
 let detailModal=document.getElementById("detailModal");
+let calendarModal=document.getElementById("calendarModal");
 let modalTitle=document.getElementById("modalTitle");
+let currentMonthEl=document.getElementById("currentMonth");
 
 //form data
 let titleInput=document.getElementById("title");
@@ -354,15 +364,17 @@ function renderTaskList(){
     let filteredTasks=getFilteredTasks();
     
     if(filteredTasks.length ===0){
-        taskListContainer.style.display="none";
+        taskListContainer.classList.add("hidden");
         emptyState.style.display="flex";
         return;
     }
     emptyState.style.display="none";
+    taskListContainer.classList.remove("hidden");
     
     //grid view
     let isGrid=taskListContainer.classList.contains("grid-view");
-    taskListContainer.style.display=isGrid?"grid":"flex";
+    //taskListContainer.style.display=isGrid?"grid":"flex";
+    //taskListContainer.classList.add("grid-view");
     
     //task card html-- every task
     taskListContainer.innerHTML="";
@@ -517,6 +529,11 @@ function openCreateModal(){
     editingTaskId=null;
     currentSubtasks=[];
     currentAttachments=[];
+    statusInput.innerHTML = `
+    <option value="Pending">⏳ Pending</option>
+    <option value="In Progress">🔄 In Progress</option>
+    <option value="Cancelled">❌ Cancelled</option>
+`;
     
     modalTitle.textContent="Create New Task";
     titleInput.value="";
@@ -538,6 +555,13 @@ function openCreateModal(){
 function openEdit(taskId){
     let task=tasks.find(t=>t.id===taskId);
     if(!task)return;
+
+    statusInput.innerHTML = `
+    <option value="Pending">⏳ Pending</option>
+    <option value="In Progress">🔄 In Progress</option>
+    <option value="Completed">✅ Completed</option>
+    <option value="Cancelled">❌ Cancelled</option>
+`;
     
     editingTaskId=taskId;
     currentSubtasks=task.subtasks?[...task.subtasks]:[];
@@ -685,6 +709,7 @@ function showGridView(){
     renderTaskList();
 }
 
+
 //notification
 function askNotification(){
     console.log("notification");
@@ -822,6 +847,7 @@ function setupEventListeners(){
             closeModal();
             closeDeleteModal();
             closeDetailModal();
+            closeCalendarModal();
         });
     });
 
@@ -834,14 +860,32 @@ function setupEventListeners(){
     detailModal.addEventListener("click",function(e){
         if(e.target===detailModal)closeDetailModal();
     });
+    calendarModal.addEventListener("click",function(e){
+        if(e.target===calendarModal)closeCalendarModal();
+    });
 
     document.addEventListener("keydown",function(e){
         if(e.key==="Escape"){
             closeModal();
             closeDeleteModal();
             closeDetailModal();
+            closeCalendarModal();
         }
     });
+
+    // Calendar button
+    if (calendarBtn) {
+        calendarBtn.addEventListener("click", openCalendarModal);
+    }
+    if (prevBtn){
+        prevBtn.addEventListener("click", previousMonth);
+    }
+    if (nextBtn){
+        nextBtn.addEventListener("click", nextMonth);
+    }
+    if (todayBtn) {
+        todayBtn.addEventListener("click", goToToday);
+    }
 
     setInterval(checkReminders,60000);
 
@@ -906,6 +950,150 @@ function handleDragEnd(e){
         draggedElement=null;
     }
 }
+
+// ============================================
+// Calendar Functions
+// ============================================
+
+// Open Calendar Modal
+function openCalendarModal() {
+    const modal = document.getElementById('calendarModal');
+    modal.style.display = 'flex';
+    
+    if (!calendar) {
+        initCalendar();
+    } else {
+        refreshCalendarEvents();
+    }
+}
+
+// Close Calendar Modal
+function closeCalendarModal() {
+    const modal = document.getElementById('calendarModal');
+    modal.style.display = 'none';
+}
+
+// Initialize FullCalendar
+function initCalendar() {
+    const calendarEl = document.getElementById('calendar');
+    
+    // Get tasks as events
+    const events = getCalendarEvents();
+    
+    calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        initialDate: currentViewDate,
+        headerToolbar: false,
+        events: events,
+        eventClick: function(info) {
+            const taskId = parseInt(info.event.extendedProps.taskId);
+            if (taskId) {
+                closeCalendarModal();
+                openDetail(taskId);
+            }
+        },
+        dayCellDidMount: function(info) {
+            info.el.style.cursor = 'pointer';
+        },
+        dayCellClick: function(info) {
+            const dateStr = info.date.toISOString().split('T')[0];
+            openCreateModal();
+            scheduleDateInput.value = dateStr + 'T00:00';
+        },
+        datesSet: function(info) {
+            currentViewDate = info.start;
+            updateMonthDisplay();
+        },
+        eventDisplay: 'block'
+    });
+    
+    calendar.render();
+    updateMonthDisplay();
+}
+
+// Get tasks as calendar events
+function getCalendarEvents() {
+    return tasks
+        .filter(task => task.scheduleDate)
+        .map(task => {
+            const start = new Date(task.scheduleDate);
+            const end = new Date(start.getTime() + 
+                (parseInt(task.durationHours) * 60 + parseInt(task.durationMinutes)) * 60000);
+            
+            return {
+                id: task.id.toString(),
+                title: task.title,
+                start: start.toISOString(),
+                end: end.toISOString(),
+                backgroundColor: getPriorityColor(task.priority),
+                borderColor: getPriorityColor(task.priority),
+                extendedProps: {
+                    taskId: task.id,
+                    priority: task.priority,
+                    status: task.status
+                },
+                className: [
+                    `priority-${task.priority.toLowerCase()}`,
+                    task.status === 'Completed' ? 'status-Completed' : ''
+                ].filter(Boolean)
+            };
+        });
+}
+
+// Get priority color
+function getPriorityColor(priority) {
+    const colors = {
+        'Urgent': '#ef4444',
+        'High': '#f59e0b',
+        'Medium': '#3b82f6',
+        'Low': '#22c55e'
+    };
+    return colors[priority] || '#6b7280';
+}
+
+// Update month/year display
+function updateMonthDisplay() {
+    if (!currentMonthEl) return;
+    
+    const options = { month: 'long', year: 'numeric' };
+    currentMonthEl.textContent = currentViewDate.toLocaleDateString('en-US', options);
+}
+
+// Refresh calendar with latest task data
+function refreshCalendarEvents() {
+    if (calendar) {
+        calendar.removeAllEvents();
+        calendar.addEventSource(getCalendarEvents());
+    }
+}
+
+// Navigate to previous month
+function previousMonth() {
+    if (calendar) {
+        calendar.prev();
+        currentViewDate = calendar.getDate();
+        updateMonthDisplay();
+    }
+}
+
+// Navigate to next month
+function nextMonth() {
+    if (calendar) {
+        calendar.next();
+        currentViewDate = calendar.getDate();
+        updateMonthDisplay();
+    }
+}
+
+// Navigate to today
+function goToToday() {
+    if (calendar) {
+        calendar.today();
+        currentViewDate = new Date();
+        updateMonthDisplay();
+    }
+}
+
 //starting app
 function startApp(){
     console.log("APP START");
@@ -934,7 +1122,9 @@ window.saveTask=saveTask;
 window.closeModal=closeModal;
 window.closeDeleteModal=closeDeleteModal;
 window.closeDetailModal=closeDetailModal;
+window.closeCalendarModal=closeCalendarModal;
 window.confirmDelete=confirmDelete;
 window.askNotification=askNotification;
 window.showListView=showListView;
 window.showGridView=showGridView;
+window.openCalendarModal=openCalendarModal;

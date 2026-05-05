@@ -5,13 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Task Manager</title>
     <link rel="stylesheet" href="styles.css">
+    <!-- FullCalendar CSS -->
+    <link href='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css' rel='stylesheet' />
 </head>
 <body>
 
     <h1>📋 My Task Manager</h1>
 
-    <button id="addTaskBtn">➕ Add New Task</button>
-    <button id="notifyBtn" onclick="askNotification()">🔔 Enable Notifications</button>
+    <div class="main-actions">
+        <button id="addTaskBtn">➕ Add New Task</button>
+        <button id="calendarBtn">📅 Calendar</button>
+        <button id="notifyBtn" onclick="askNotification()">🔔 Enable Notifications</button>
+    </div>
 
     <div class="filter-box">
         <input type="text" id="searchInput" placeholder="🔍 Search tasks...">
@@ -208,6 +213,28 @@
         </div>
     </div>
 
+    <!-- Calendar Modal -->
+    <div id="calendarModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>📅 Calendar View</h2>
+                <span onclick="closeCalendarModal()" class="close">✕</span>
+            </div>
+            <div class="modal-body">
+                <div class="calendar-controls">
+                    <button id="prevBtn" class="btn btn-secondary">◀ Prev</button>
+                    <h3 id="currentMonth"></h3>
+                    <button id="nextBtn" class="btn btn-secondary">Next ▶</button>
+                    <button id="todayBtn" class="btn btn-primary">Today</button>
+                </div>
+                <div id="calendar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FullCalendar JS -->
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
+    
     <script src="app.js"></script>
 </body>
 </html>
